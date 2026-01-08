@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
@@ -5,44 +7,34 @@ const nextConfig = {
     inlineCss: true,
   },
   reactCompiler: true,
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   images: {
-    minimumCacheTTL: 31536000,
+    minimumCacheTTL: 31536000, // 1 year
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "bevgyjm5apuichhj.public.blob.vercel-storage.com",
-        port: "",
+        hostname: "*.convex.cloud",
         pathname: "/**",
-        search: "",
+      },
+      {
+        protocol: "https",
+        hostname: "img.clerk.com",
+        pathname: "/**",
       },
     ],
   },
-  async rewrites() {
-    return [
-      {
-        source: "/insights/vitals.js",
-        destination:
-          "https://cdn.vercel-insights.com/v1/speed-insights/script.js",
-      },
-      {
-        source: "/insights/events.js",
-        destination: "https://cdn.vercel-insights.com/v1/script.js",
-      },
-      {
-        source: "/hfi/events/:slug*",
-        destination:
-          "https://vitals.vercel-insights.com/v1/:slug*?dsn=KD0ni5HQVdxsHAF2tqBECObqH",
-      },
-      {
-        source: "/hfi/vitals",
-        destination:
-          "https://vitals.vercel-insights.com/v2/vitals?dsn=fsGnK5U2NRPzYx0Gch0g5w5PxT1",
-      },
-    ];
-  },
 };
 
-export default nextConfig;
+// Wrap with Sentry if DSN is configured
+const sentryConfig = {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  hideSourceMaps: true,
+  disableLogger: true,
+  automaticVercelMonitors: true,
+};
+
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, sentryConfig)
+  : nextConfig;
